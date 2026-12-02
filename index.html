@@ -191,7 +191,7 @@ body:has(#view-play:not([hidden])) canvas.field{max-height:calc(100vh - 235px);m
       <ul>
         <li>マウス・タッチ・←→キーでパドルを動かし、画面を押すかスペースキーで発射します。</li>
         <li>ブロックを壊すとスキルゲージがたまり、満タンでスキルが使えます（スキルはステージをクリアして解放）。</li>
-        <li>「つくる」でステージを作って、クリアすると共有コードを出せます。</li>
+        <li>「つくる」でステージを作って、共有コードを出せます。</li>
       </ul>
     </div>
     <p class="note">進み具合や作ったステージは、この端末のブラウザにだけ保存されます。</p>
@@ -248,7 +248,7 @@ body:has(#view-play:not([hidden])) canvas.field{max-height:calc(100vh - 235px);m
       <div class="sect" id="sec-mine" hidden>
         <button class="btn back" type="button" data-back>← トップへ</button>
         <h2 style="margin-top:0">マイステージ</h2>
-        <p class="muted">この端末に保存したステージです。クリアしたステージは共有コードを作れます。</p>
+        <p class="muted">この端末に保存したステージです。マイステージからも共有コードを作れます。</p>
         <div id="mine"></div>
       </div>
 
@@ -1665,7 +1665,7 @@ function renderHome(){
     grid.append(stageCard(st,[
       {label:'あそぶ',primary:true,fn:function(){startGame(st,{ret:'home',myId:m.id});}},
       {label:'編集',fn:function(){loadEditor(st,m.id,!!m.c);show('edit');}},
-      m.c?{label:'コード',fn:function(){copyCode(encodeStage(st));}}:{label:'未クリア',fn:function(){toast('一度クリアすると共有コードを作れます');}},
+      {label:'コード',fn:function(){copyCode(encodeStage(st));}},
       {el:confirmBtn('削除',function(){MY=MY.filter(function(x){return x.id!==m.id;});lsSet('bkw.my',MY);renderHome();})}
     ],!!m.c));
   });
@@ -1751,8 +1751,8 @@ function updateChecks(){
   ul.append(h('li',{text:(E.g.indexOf(15)>=0||E.g.indexOf(23)>=0)?'クリア条件：宝箱をこわす':'クリア条件：壊せるブロックを全部こわす'}));
   a.warns.forEach(function(w){ul.append(h('li',{class:'warn',text:'注意：'+w}));});
   var cl=(clearedKey===curKey()&&a.breakable>0);
-  ul.append(h('li',{class:cl?'':'warn',text:cl?'クリア済み。共有コードを作れます':'共有コードを作るには、テストプレイでクリアしてください'}));
-  $('#e-test').disabled=!a.breakable; $('#e-code').disabled=!cl;
+  ul.append(h('li',{class:a.breakable>0?'':'warn',text:a.breakable>0?(cl?'クリア済み。共有コードを作れます':'共有コードを作れます（テストプレイでクリアしなくてもOK）'):'壊せるブロックを置くと共有コードを作れます'}));
+  $('#e-test').disabled=!a.breakable; $('#e-code').disabled=!a.breakable;
   saveDraft();
 }
 function curStage(){
@@ -1845,7 +1845,6 @@ $('#e-save').addEventListener('click',function(){
   MY=MY.slice(0,50); lsSet('bkw.my',MY); renderHome(); emsg('マイステージに保存しました。');
 });
 $('#e-code').addEventListener('click',function(){
-  if(clearedKey!==curKey()){emsg('このステージをクリアすると共有コードを作れます。テストプレイでクリアしてください。');return;}
   $('#code-out').value=encodeStage(curStage()); $('#sharebox').hidden=false; emsg('このコードを友だちに送ると、同じステージを遊べます。');
 });
 $('#e-copy').addEventListener('click',function(){
