@@ -110,6 +110,17 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
 .overlay .btn{background:#161D2C;color:var(--field-ink);border-color:#38425C}
 .overlay .btn.primary{background:#7497FF;color:#0B1020;border-color:#7497FF}
 .playbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.padzone{display:none;gap:10px;margin-top:8px}
+.pad{position:relative;flex:1;height:112px;border:2px dashed var(--line);border-radius:14px;background:rgba(116,151,255,.08);touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pad span{font-size:12px;color:var(--muted);pointer-events:none;text-align:center;padding:0 8px}
+.pad b{position:absolute;bottom:0;height:6px;width:16%;background:#7497FF;border-radius:3px;pointer-events:none;left:0}
+.pad.on{background:rgba(116,151,255,.2);border-style:solid}
+.skill2{width:96px;height:112px;font-size:14px;line-height:1.3;white-space:normal;padding:4px;touch-action:manipulation}
+.skill2[disabled]{opacity:.45}
+@media (pointer:coarse){.padzone{display:flex}#btn-skill{display:none}
+body:has(#view-play:not([hidden])) header.top{display:none}
+body:has(#view-play:not([hidden])) canvas.field{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);width:auto;max-width:100%;margin:0 auto}
+.pad,.skill2{height:96px}}
 .fx{font-size:13px;color:var(--muted);min-height:20px;margin-top:6px}
 
 /* editor */
@@ -120,6 +131,12 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
 .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin:6px 0 12px}
 .tool{display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:40px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:left;font:inherit;font-size:13px;border-radius:4px}
 .tool[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+@media (max-width:700px){
+  /* スマホ: ブロックの種類を画面の下に固定して、盤面を見たまま選べるようにする */
+  .edit-side #tools{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;position:sticky;bottom:0;z-index:6;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));margin:0 0 4px;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+  .edit-side #tools .tool{flex:0 0 auto;min-width:118px}
+  #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
 .tool canvas{flex:none;width:36px;height:18px}
 .checks{margin:0 0 12px;padding:0;list-style:none;font-size:13px}
 .checks li{padding:2px 0}
@@ -268,6 +285,10 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
           </div>
         </div>
         <div class="fx" id="hud-fx"></div>
+        <div class="padzone" id="padzone">
+          <div class="pad" id="pad"><b id="pad-bar"></b><span>ここで指を動かすとパドルが動きます</span></div>
+          <button class="btn skill2" id="btn-skill2" type="button">スキル</button>
+        </div>
         <div class="playbar">
           <button class="btn" id="btn-skill" type="button" hidden>スキル</button>
           <button class="btn" id="btn-pause" type="button">ポーズ</button>
@@ -275,7 +296,7 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
           <button class="btn" id="btn-sound" type="button">音 ON</button>
           <button class="btn" id="btn-quit" type="button">やめる</button>
         </div>
-        <p class="muted" style="margin-top:8px">マウスでパドルを動かします。スマホは、画面のどこに指を置いても、指を動かした分だけパドルが動きます（パドルの上に指を置かなくてOK）。画面を押すかスペースキーで発射。キーボードは ← → キー。ゲージがたまったらスキルボタンか S キーでスキルを使います。</p>
+        <p class="muted" style="margin-top:8px">マウスでパドルを動かします。スマホは、画面の下の「操作パッド」で指を動かすとパドルが動きます（指でパドルが隠れません）。パッドを押すと発射。右のボタンがスキルです。キーボードは ← → キー。ゲージがたまったらスキルボタンか S キーでスキルを使います。</p>
       </div>
     </section>
 
@@ -1353,10 +1374,12 @@ function hud(){
   var sb=$('#btn-skill'), gg=$('#gauge');
   if(G.skill){sb.hidden=false;gg.hidden=false;sb.textContent='スキル：'+ITEMS[G.skill].name+'　'+gp+'%';sb.disabled=gp<100;sb.className='btn'+(gp>=100?' primary':'');$('#gauge-fill').style.width=gp+'%';}
   else{sb.hidden=true;gg.hidden=true;}
+  var s2=$('#btn-skill2'); if(G.skill){s2.style.visibility='visible';s2.innerHTML='<small style="font-size:11px;font-weight:400">'+ITEMS[G.skill].name+'</small><br>スキル<br>'+(gp>=100?'発動！':gp+'%');s2.disabled=gp<100;s2.className='btn skill2'+(gp>=100?' primary':'');}else{s2.style.visibility='hidden';s2.textContent='スキル';}
   $('#hud-name').textContent=G.stage.name; $('#hud-lives').textContent='ライフ '+'♥'.repeat(G.lives);
   $('#hud-score').textContent='スコア '+G.score+(G.stage.endless?'　ベスト '+Math.max(BEST,G.score):''); $('#hud-fx').textContent=fx.join(' / ');
 }
 function draw(){
+  var pb=document.getElementById('pad-bar'); if(pb&&G.px!=null){pb.style.left=(Math.max(0,Math.min(1,(G.px-G.pw/2)/(W-G.pw)))*84)+'%';}
   var g=ctx; g.setTransform(DPR,0,0,DPR,0,0);
   g.fillStyle=FIELD; g.fillRect(0,0,W,H);
   g.strokeStyle='#121A2E'; g.lineWidth=1;
@@ -1485,6 +1508,12 @@ cv.addEventListener('pointerdown',function(ev){
   G.tx=pointerX(ev);launch();
 });
 ['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(ev){if(TCH&&ev.pointerId===TCH.id)TCH=null;});});
+(function(){
+  var pad=document.getElementById('pad'), PD=null;
+  pad.addEventListener('pointerdown',function(ev){PD={id:ev.pointerId,x0:ev.clientX,t0:G.tx};pad.classList.add('on');try{pad.setPointerCapture(ev.pointerId);}catch(e){} launch(); ev.preventDefault();});
+  pad.addEventListener('pointermove',function(ev){if(PD&&ev.pointerId===PD.id){G.tx=PD.t0+(ev.clientX-PD.x0)/pad.getBoundingClientRect().width*W*1.15;}});
+  ['pointerup','pointercancel'].forEach(function(n){pad.addEventListener(n,function(ev){if(PD&&ev.pointerId===PD.id){PD=null;pad.classList.remove('on');}});});
+})();
 document.addEventListener('keydown',function(ev){
   if($('#view-play').hidden)return;
   var tg=ev.target&&ev.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA')return;
@@ -1504,6 +1533,7 @@ document.addEventListener('visibilitychange',function(){
 });
 $('#btn-pause').addEventListener('click',togglePause);
 $('#btn-skill').addEventListener('click',useSkill);
+$('#btn-skill2').addEventListener('click',useSkill);
 $('#btn-restart').addEventListener('click',resetRun);
 $('#btn-quit').addEventListener('click',leave);
 $('#btn-sound').addEventListener('click',function(){SND=!SND;this.textContent=SND?'音 ON':'音 OFF';bgmApply();});
@@ -1675,12 +1705,19 @@ var ec=$('#ec'), ectx=setupCanvas(ec,W,EH);
 var E={g:parseRows(['............','bbbbbbbbbbbb','rrrrrrrrrrrr','pppppppppppp']),tool:1,painting:false,val:0,id:null,rate:2,lives:3,items:'normal',undo:[],redo:[],sel:null,clip:null,stroked:false};
 var TOOLS=[[0,'消しゴム'],[1,'青（1回）'],[2,'赤（2回）'],[3,'紫（3回）'],[4,'黒（壊せない）'],[5,'爆弾'],[11,'大爆弾'],[12,'移動ブロック'],[13,'回転ブロック'],[14,'シャッター'],[15,'宝箱'],[23,'鍵付き宝箱'],[22,'鍵'],[16,'氷'],[17,'再生'],[18,'磁石'],[19,'分裂'],[20,'ドミノ青緑'],[21,'ドミノ赤紫'],[6,'ワープ 水色'],[7,'ワープ ピンク'],[8,'スイッチ'],[9,'ゲート'],[10,'アイテム'],['sel','範囲選択'],['paste','貼り付け']];
 function buildTools(){
-  var box=$('#tools'); box.textContent='';
-  TOOLS.forEach(function(t){
-    var b=h('button',{class:'tool',type:'button','aria-pressed':String(E.tool===t[0])},swatch(typeof t[0]==='number'?t[0]:0),h('span',{text:t[1]}));
-    if(t[0]==='paste'&&!E.clip)b.disabled=true;
-    b.addEventListener('click',function(){E.tool=t[0];buildTools();});
-    box.append(b);
+  var box=$('#tools');
+  if(!box.children.length){
+    TOOLS.forEach(function(t){
+      var b=h('button',{class:'tool',type:'button'},swatch(typeof t[0]==='number'?t[0]:0),h('span',{text:t[1]}));
+      b.addEventListener('click',function(){E.tool=t[0];buildTools();});
+      box.append(b);
+    });
+  }
+  // 作り直さずに状態だけ更新する（作り直すとスマホで表示位置がずれるため）
+  TOOLS.forEach(function(t,k){
+    var b=box.children[k];
+    b.setAttribute('aria-pressed',String(E.tool===t[0]));
+    b.disabled=(t[0]==='paste'&&!E.clip);
   });
 }
 function drawEditor(){
