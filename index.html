@@ -135,6 +135,7 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
 .tile.wide canvas{width:132px;flex:none}
 .tile.wide .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
 .back{margin-bottom:10px}
+.back.bot{margin:16px 0 0}
 .gauge{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:6px}
 .gauge i{display:block;height:100%;width:0;background:var(--accent)}
 .grp{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:18px 0 8px}
@@ -274,7 +275,7 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
           <button class="btn" id="btn-sound" type="button">音 ON</button>
           <button class="btn" id="btn-quit" type="button">やめる</button>
         </div>
-        <p class="muted" style="margin-top:8px">マウスやタッチでパドルを動かします。画面を押すかスペースキーで発射。キーボードは ← → キー。ゲージがたまったらスキルボタンか S キーでスキルを使います。</p>
+        <p class="muted" style="margin-top:8px">マウスでパドルを動かします。スマホは、画面のどこに指を置いても、指を動かした分だけパドルが動きます（パドルの上に指を置かなくてOK）。画面を押すかスペースキーで発射。キーボードは ← → キー。ゲージがたまったらスキルボタンか S キーでスキルを使います。</p>
       </div>
     </section>
 
@@ -771,7 +772,7 @@ function bgmApply(){
   }catch(e){}
 }
 function bgmWant(k){BGM.want=k;bgmApply();}
-function bgmUnlock(){ if(BGM.ok)return; BGM.ok=true; bgmApply(); }
+function bgmUnlock(){ BGM.ok=true; bgmApply(); }
 ['pointerdown','touchend','click','keydown'].forEach(function(ev){document.addEventListener(ev,bgmUnlock,{capture:true});});
 document.addEventListener('visibilitychange',function(){bgmApply();});
 
@@ -1474,8 +1475,16 @@ function togglePause(){
 
 /* game input */
 function pointerX(ev){var r=cv.getBoundingClientRect();return (ev.clientX-r.left)/r.width*W;}
-cv.addEventListener('pointermove',function(ev){G.tx=pointerX(ev);});
-cv.addEventListener('pointerdown',function(ev){G.tx=pointerX(ev);launch();});
+var TCH=null, TGAIN=1.3;
+cv.addEventListener('pointermove',function(ev){
+  if(ev.pointerType==='touch'){ if(TCH&&ev.pointerId===TCH.id){G.tx=TCH.t0+(ev.clientX-TCH.x0)/cv.getBoundingClientRect().width*W*TGAIN;} return; }
+  G.tx=pointerX(ev);
+});
+cv.addEventListener('pointerdown',function(ev){
+  if(ev.pointerType==='touch'){ TCH={id:ev.pointerId,x0:ev.clientX,t0:G.tx}; try{cv.setPointerCapture(ev.pointerId);}catch(e){} launch(); return; }
+  G.tx=pointerX(ev);launch();
+});
+['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(ev){if(TCH&&ev.pointerId===TCH.id)TCH=null;});});
 document.addEventListener('keydown',function(ev){
   if($('#view-play').hidden)return;
   var tg=ev.target&&ev.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA')return;
@@ -1507,6 +1516,7 @@ function applySec(){
   SECS.forEach(function(n){$('#sec-'+n).hidden=(n!==homeSec);});
 }
 function openSec(n){homeSec=n;applySec();window.scrollTo(0,0);}
+Array.prototype.forEach.call(document.querySelectorAll('.sect'),function(sec){sec.append(h('button',{class:'btn back bot',type:'button','data-back':'',text:'← トップへ'}));});
 Array.prototype.forEach.call(document.querySelectorAll('[data-back]'),function(b){b.addEventListener('click',function(){openSec('');});});
 function art(rows){
   var c=document.createElement('canvas'), g=setupCanvas(c,120,44);
@@ -1555,6 +1565,10 @@ function show(v){
   if(v==='edit')drawEditor();
 }
 $('#tab-home').addEventListener('click',function(){homeSec='';show('home');});
+(function(){var ed=$('#view-edit');
+  var mk=function(cls){return h('button',{class:'btn back '+cls,type:'button',text:'← トップへ',onclick:function(){homeSec='';show('home');window.scrollTo(0,0);}});};
+  ed.insertBefore(mk('ed-top'),ed.firstChild); ed.append(mk('bot'));
+})();
 $('#tab-edit').addEventListener('click',function(){show('edit');});
 
 /* ---------- home ---------- */
