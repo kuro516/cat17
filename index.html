@@ -119,7 +119,7 @@ canvas.field{display:block;width:100%;height:auto;background:var(--field);border
 .skill2[disabled]{opacity:.45}
 @media (pointer:coarse){.padzone{display:flex}#btn-skill{display:none}
 body:has(#view-play:not([hidden])) header.top{display:none}
-body:has(#view-play:not([hidden])) canvas.field{max-height:calc(100vh - 190px);max-height:calc(100dvh - 190px);width:auto;max-width:100%;margin:0 auto}
+body:has(#view-play:not([hidden])) canvas.field{max-height:calc(100vh - 235px);max-height:calc(100dvh - 235px);width:auto;max-width:100%;margin:0 auto}
 .pad,.skill2{height:96px}}
 .fx{font-size:13px;color:var(--muted);min-height:20px;margin-top:6px}
 
@@ -837,7 +837,7 @@ function startGame(stage,opts){
   if(stage.list===PUZZLE)PTAB=(PUZZLE.indexOf(stage)/10)|0;
   G.stage=stage; G.opts=opts||{ret:'home'};
   try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(e){}
-  show('play');
+  show('play'); window.scrollTo(0,0); setTimeout(function(){window.scrollTo(0,0);},60); setTimeout(function(){window.scrollTo(0,0);},350);
   resetRun();
   cancelAnimationFrame(G.raf); G.last=performance.now(); G.raf=requestAnimationFrame(frame);
 }
@@ -860,6 +860,7 @@ function shiftDown(){
   for(var c=0;c<COLS;c++){if(G.t[DANGER*COLS+c]){gameOver();return;}}
 }
 function resetRun(){
+  if(!(G.state==='play'))window.scrollTo(0,0);
   bgmWant(bgmTrack(G.stage));
   G.rate=G.stage.rate==null?2:G.stage.rate; G.itemMode=G.stage.items||'normal';
   G.noSkill=(G.stage.items==='none'); G.skill=G.stage.skill||(G.noSkill?null:(EQUIP&&UNLOCKED.indexOf(EQUIP)>=0?EQUIP:null)); G.boost=(!G.skill&&!G.noSkill); G.gauge=G.stage.skill?100:0; G.gainMul=G.stage.skill?2.5:1; G.unlockMsg='';
